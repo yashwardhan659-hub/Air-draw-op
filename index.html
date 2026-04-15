@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Air Drawing Pro</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    video, canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Drawing canvas (separate layer)
+let drawCanvas = document.createElement("canvas");
+drawCanvas.width = canvas.width;
+drawCanvas.height = canvas.height;
+let drawCtx = drawCanvas.getContext("2d");
+
+let prevX = 0;
+let prevY = 0;
+
+// Setup MediaPipe
+const hands = new Hands({
+  locateFile: (file) => {
+    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+  }
+});
+
+hands.setOptions({
+  maxNumHands: 1,
+  minDetectionConfidence: 0.7,
+  minTrackingConfidence: 0.7
+});
+
+hands.onResults((results) => {
+  // Draw camera
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  if (results.multiHandLandmarks) {
+    for (const landmarks of results.multiHandLandmarks) {
+
+      // Finger tips and joints
+      let indexTip = landmarks[8];
+      let indexPip = landmarks[6];
+
+      let middleTip = landmarks[12];
+      let middlePip = landmarks[10];
+
+      // Detect finger states
+      let indexUp = indexTip.y < indexPip.y;
+      let middleUp = middleTip.y < middlePip.y;
+
+      let x = indexTip.x * canvas.width;
+      let y = indexTip.y * canvas.height;
+
+      // ✏️ DRAW MODE (1 finger)
+      if (indexUp && !middleUp) {
+
+        if (prevX === 0 && prevY === 0) {
+          prevX =
